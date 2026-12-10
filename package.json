@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "report:agents": "node --import ./scripts/alias-hook.mjs scripts/generate-agent-report.ts"
+    "report:agents": "node --import ./scripts/alias-hook.mjs scripts/generate-agent-report.ts",
+    "start:cpanel": "node server.js"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",
