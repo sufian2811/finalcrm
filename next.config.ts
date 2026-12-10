@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
   // .next directory: NEXT_DIST_DIR=.next-check next build
   distDir: process.env.NEXT_DIST_DIR || ".next",
   experimental: {
+    // Shared cPanel hosting (CloudLinux) limits memory and the number of
+    // processes; one build worker keeps `npm run build` under those limits.
+    cpus: 1,
+    workerThreads: false,
     serverActions: {
       // HR onboarding uploads multiple documents (up to 10 MB each).
       bodySizeLimit: "50mb",
