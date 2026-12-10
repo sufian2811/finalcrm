@@ -95,7 +95,7 @@ Set function secrets in Supabase:
 ```bash
 supabase secrets set SMTP_GMAIL_USER="your-gmail@gmail.com" SMTP_GMAIL_APP_PASSWORD="your-app-password" REMINDER_EMAIL_FROM="your-gmail@gmail.com"
 ```
-# ai-crm
-# ai-crm
-# ai-crm
-# ai-crm
+
+## 8) Deploying on cPanel
+
+See [docs/DEPLOY_CPANEL.md](docs/DEPLOY_CPANEL.md).
