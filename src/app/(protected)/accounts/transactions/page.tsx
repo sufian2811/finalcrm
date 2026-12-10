@@ -56,7 +56,7 @@ export default async function AccountsTransactionsPage({
         <h1 className="mt-2 text-3xl tracking-tight text-[#1A1A1A]">All Account Pak Transactions</h1>
         <p className="mt-1 text-sm text-gray-500">
           Full Pakistan accounts history including manual transactions, Pakistani employee salaries, and
-          construction ledger entries. Income and expense totals include approved records only.
+          ledger entries. Income and expense totals include approved records only.
         </p>
       </div>
 
@@ -78,7 +78,7 @@ export default async function AccountsTransactionsPage({
           <CardTitle>Download Statement</CardTitle>
           <CardDescription>
             Export a branded PDF or CSV including manual transactions, Pakistani salaries, and
-            construction ledger entries for the selected date range.
+            ledger entries for the selected date range.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -97,7 +97,7 @@ export default async function AccountsTransactionsPage({
             <CardTitle>Transaction History</CardTitle>
             <CardDescription>
               {transactions.length} record(s) matching current filters across transactions, salaries, and
-              construction ledgers.
+              ledgers.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">

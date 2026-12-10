@@ -1,3 +1,4 @@
+import { todayIsoDate } from "@/lib/dates";
 import { PDFDocument, type PDFFont, type PDFPage } from "pdf-lib";
 import type { StatementRange } from "@/lib/accounts/account-pdf-config";
 import { formatCurrency, labelize } from "@/lib/accounts/constants";
@@ -176,7 +177,7 @@ export function buildUnifiedOfficeStatementFilename(range: StatementRange, forma
   if (range.dateFrom && range.dateTo) {
     return `pak-accounts-statement-${range.dateFrom}-to-${range.dateTo}.${extension}`;
   }
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = todayIsoDate();
   return `pak-accounts-statement-${stamp}.${extension}`;
 }
 
@@ -373,7 +374,7 @@ export async function buildUnifiedOfficeStatementPdf(
 
   cursorY -= 12;
   page.drawText(
-    "Includes manual transactions, Pakistani employee salaries, and construction ledger entries. Approved totals exclude pending and rejected records.",
+    "Includes manual transactions, Pakistani employee salaries, and ledger entries. Approved totals exclude pending and rejected records.",
     {
       x: margin,
       y: Math.max(minY, cursorY),

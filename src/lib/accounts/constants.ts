@@ -24,6 +24,19 @@ export const ACCOUNT_TRANSACTION_TYPES = [
   { value: "expense", label: "Expense" },
 ] as const;
 
+/**
+ * Ledger entry types. In a ledger, "income" is money sent to an employee who
+ * paid for expenses (reimbursement or advance), not company income.
+ */
+export const LEDGER_ENTRY_TYPES = [
+  { value: "expense", label: "Expense" },
+  { value: "income", label: "Payment to employee" },
+] as const;
+
+export function ledgerTypeLabel(value: string) {
+  return LEDGER_ENTRY_TYPES.find((type) => type.value === value)?.label ?? labelize(value);
+}
+
 export const COMMON_ACCOUNT_NAMES = [
   "Main Office",
   "Petty Cash",

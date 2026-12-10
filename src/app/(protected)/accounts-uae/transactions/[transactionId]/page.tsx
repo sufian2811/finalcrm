@@ -5,6 +5,7 @@ import { requireActiveStaffRole } from "@/lib/auth/guards";
 import { formatUaeCurrency, labelize } from "@/lib/accounts/constants";
 import { getUaeDocumentSignedUrl } from "@/lib/accounts/uae-documents";
 import { canEditUaeTransaction, fetchUaeTransactionById } from "@/lib/accounts/uae-transactions";
+import { formatDisplayDate } from "@/lib/dates";
 
 type UaeTransactionDetailPageProps = {
   params: Promise<{ transactionId: string }>;
@@ -33,7 +34,7 @@ export default async function UaeTransactionDetailPage({
 
   const details = [
     { label: "Type", value: labelize(transaction.transaction_type) },
-    { label: "Date", value: new Date(transaction.reference_date).toLocaleDateString() },
+    { label: "Date", value: formatDisplayDate(transaction.reference_date) },
     { label: "Account", value: transaction.account_name || "—" },
     {
       label: "Payment Mode",

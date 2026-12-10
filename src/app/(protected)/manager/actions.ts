@@ -83,6 +83,6 @@ export async function reviewConstructionLedgerAction(formData: FormData) {
   revalidatePath("/manager/dashboard/accounts-pak");
   revalidatePath("/manager/accounts");
   redirect(
-    `${returnPath}?message=${encodeURIComponent(`Construction ledger entry ${decision}.`)}`,
+    `${returnPath}?message=${encodeURIComponent(`Ledger entry ${decision}.`)}`,
   );
 }

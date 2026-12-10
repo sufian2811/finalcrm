@@ -5,6 +5,7 @@ import { AdminFormSubmitButton } from "@/components/admin/admin-form-submit-butt
 import { Input } from "@/components/ui/input";
 import { generateSalarySlipAction } from "@/app/(protected)/hr/actions";
 import { regionLabel } from "@/lib/hr/employee-form";
+import { currentIsoMonth } from "@/lib/dates";
 
 type SalarySlipEmployeeOption = {
   id: string;
@@ -25,7 +26,7 @@ export function GenerateSalarySlipForm({
   defaultEmployeeId,
   defaultPayPeriod,
 }: GenerateSalarySlipFormProps) {
-  const currentMonth = new Date().toISOString().slice(0, 7);
+  const currentMonth = currentIsoMonth();
   const [bonusMode, setBonusMode] = useState<"amount" | "percent">("amount");
 
   return (

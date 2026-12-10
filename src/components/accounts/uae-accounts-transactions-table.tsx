@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatUaeCurrency, labelize } from "@/lib/accounts/constants";
 import type { AccountTransaction } from "@/lib/auth/types";
+import { formatDisplayDate } from "@/lib/dates";
 
 type UaeAccountsTransactionsTableProps = {
   transactions: AccountTransaction[];
@@ -40,7 +41,7 @@ export function UaeAccountsTransactionsTable({
               : null;
             return (
               <tr key={transaction.id} className="border-b border-[#EAE7E2] hover:bg-[#FCFBFA]">
-                <td className="px-4 py-3">{new Date(transaction.reference_date).toLocaleDateString()}</td>
+                <td className="px-4 py-3">{formatDisplayDate(transaction.reference_date)}</td>
                 <td className="px-4 py-3 capitalize">{transaction.transaction_type}</td>
                 <td className="px-4 py-3">{transaction.account_name || "—"}</td>
                 <td className="px-4 py-3 capitalize">{transaction.category ? labelize(transaction.category) : "—"}</td>

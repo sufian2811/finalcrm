@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatCurrency, labelize } from "@/lib/accounts/constants";
+import { formatCurrency, labelize, ledgerTypeLabel } from "@/lib/accounts/constants";
 import { formatDisplayDate } from "@/lib/dates";
 import { formatConstructionLedgerReference } from "@/lib/accounts/construction-projects";
 import { profileDisplayLabel } from "@/lib/auth/profile-lookup";
@@ -45,6 +45,7 @@ export function ConstructionLedgerTable({
             <TableHead>Payment</TableHead>
             <TableHead>Paid</TableHead>
             <TableHead>Approval</TableHead>
+            <TableHead>Paid To</TableHead>
             <TableHead>Vendor</TableHead>
             <TableHead>Description</TableHead>
             <TableHead>Created By</TableHead>
@@ -57,7 +58,7 @@ export function ConstructionLedgerTable({
             <TableRow key={entry.id}>
               <TableCell>{formatConstructionLedgerReference(entry.ledger_number)}</TableCell>
               <TableCell>{formatDisplayDate(entry.ledger_date)}</TableCell>
-              <TableCell className="capitalize">{entry.ledger_type}</TableCell>
+              <TableCell>{ledgerTypeLabel(entry.ledger_type)}</TableCell>
               <TableCell>{labelize(entry.category)}</TableCell>
               <TableCell>{formatCurrency(Number(entry.amount))}</TableCell>
               <TableCell>{labelize(entry.payment_mode)}</TableCell>
@@ -75,6 +76,7 @@ export function ConstructionLedgerTable({
                   {labelize(entry.status)}
                 </span>
               </TableCell>
+              <TableCell className="max-w-[140px] truncate">{entry.payee_name || "—"}</TableCell>
               <TableCell className="max-w-[140px] truncate">{entry.vendor_name || "—"}</TableCell>
               <TableCell className="max-w-[180px] truncate">{entry.description || "—"}</TableCell>
               <TableCell className="max-w-[140px] truncate">
@@ -102,7 +104,7 @@ export function ConstructionLedgerTable({
                   >
                     View
                   </Link>
-                  {entry.status === "pending" && (
+                  {entry.status !== "approved" && (
                     <Link
                       href={`/accounts/construction-ledger/${projectId}/entries/${entry.id}/edit`}
                       className="text-[#2A6478] hover:underline"

@@ -145,12 +145,12 @@ export function summarizeLedgerAmounts(
 
 export function buildConstructionProjectPdfFilename(project: ConstructionProject) {
   const safeName = project.project_name.replace(/[^a-zA-Z0-9_-]/g, "_");
-  return `construction-ledger-${safeName}-${project.id.slice(0, 8)}.pdf`;
+  return `ledger-${safeName}-${project.id.slice(0, 8)}.pdf`;
 }
 
 export function buildConstructionLedgerEntryPdfFilename(entry: ConstructionLedgerEntry) {
   const safeRef = formatConstructionLedgerReference(entry.ledger_number).replace(/[^a-zA-Z0-9_-]/g, "_");
-  return `construction-entry-${safeRef}.pdf`;
+  return `ledger-entry-${safeRef}.pdf`;
 }
 
 export { constructionLedgerHasApprovalColumns };

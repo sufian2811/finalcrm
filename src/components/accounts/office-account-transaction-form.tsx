@@ -14,20 +14,27 @@ import {
   updateOfficeAccountTransactionAction,
 } from "@/app/(protected)/accounts/transaction-actions";
 import type { AccountTransaction } from "@/lib/auth/types";
+import { todayIsoDate } from "@/lib/dates";
 
 type OfficeAccountTransactionFormProps = {
   mode?: "create" | "edit";
   transaction?: AccountTransaction;
   documentUrl?: string | null;
+  /** Ledgers the entry can be added to. "None" keeps it as an office transaction. */
+  ledgers?: Array<{ id: string; project_name: string }>;
+  /** Names a payment can be sent to (ledger payees). */
+  payees?: Array<{ id: string; name: string }>;
 };
 
 export function OfficeAccountTransactionForm({
   mode = "create",
   transaction,
   documentUrl,
+  ledgers = [],
+  payees = [],
 }: OfficeAccountTransactionFormProps) {
   const isEdit = mode === "edit" && transaction;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIsoDate();
   const action = isEdit ? updateOfficeAccountTransactionAction : addOfficeAccountTransactionAction;
 
   return (
@@ -35,6 +42,29 @@ export function OfficeAccountTransactionForm({
       {isEdit && <input type="hidden" name="transaction_id" value={transaction.id} />}
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {!isEdit && (
+          <label className="block space-y-1.5 md:col-span-2">
+            <span className="text-sm text-[#1A1A1A]">Ledger</span>
+            <div className="relative">
+              <select name="ledger_project_id" defaultValue="none" className={accountsSelectClassName}>
+                <option value="none">None (no ledger, office transaction)</option>
+                {ledgers.map((ledger) => (
+                  <option key={ledger.id} value={ledger.id}>
+                    {ledger.project_name}
+                  </option>
+                ))}
+              </select>
+              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
+                ▾
+              </span>
+            </div>
+            <span className="text-xs text-gray-500">
+              Choose the ledger this entry belongs to, or None for an entry without a ledger. In a ledger,
+              Income means a payment sent to an employee, so also choose whom it is paid to.
+            </span>
+          </label>
+        )}
+
         <label className="block space-y-1.5">
           <span className="text-sm text-[#1A1A1A]">Transaction Type *</span>
           <div className="relative">
@@ -68,13 +98,12 @@ export function OfficeAccountTransactionForm({
         </label>
 
         <label className="block space-y-1.5 md:col-span-2">
-          <span className="text-sm text-[#1A1A1A]">Account *</span>
+          <span className="text-sm text-[#1A1A1A]">Account</span>
           <Input
             name="account_name"
             list="office-account-name-options"
-            required
             defaultValue={transaction?.account_name ?? ""}
-            placeholder="e.g. Main Office"
+            placeholder="Optional, e.g. Main Office (leave empty for none)"
             className={accountsFieldClassName}
           />
           <datalist id="office-account-name-options">
@@ -139,6 +168,28 @@ export function OfficeAccountTransactionForm({
             </span>
           </div>
         </label>
+
+        {!isEdit && (
+          <label className="block space-y-1.5">
+            <span className="text-sm text-[#1A1A1A]">Payment sent to</span>
+            <div className="relative">
+              <select name="payee_name" defaultValue="" className={accountsSelectClassName}>
+                <option value="">Not a payment to an employee</option>
+                {payees.map((payee) => (
+                  <option key={payee.id} value={payee.name}>
+                    {payee.name}
+                  </option>
+                ))}
+              </select>
+              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
+                ▾
+              </span>
+            </div>
+            <span className="text-xs text-gray-500">
+              Needed for Income into a ledger. Add names with “Add payee name” on any ledger page.
+            </span>
+          </label>
+        )}
 
         <label className="block space-y-1.5">
           <span className="text-sm text-[#1A1A1A]">Vendor / Payee</span>

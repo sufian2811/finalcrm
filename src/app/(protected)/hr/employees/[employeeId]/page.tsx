@@ -20,6 +20,7 @@ import {
   formatSalarySlipPeriod,
 } from "@/lib/hr/salary-slip-calculations";
 import type { HrEmployee, HrEmployeeFormData, HrSalarySlip, SalaryRecord } from "@/lib/auth/types";
+import { formatDisplayDate } from "@/lib/dates";
 
 type EmployeeDetailPageProps = {
   params: Promise<{ employeeId: string }>;
@@ -395,7 +396,7 @@ export default async function EmployeeDetailPage({ params, searchParams }: Emplo
                       {salaryStatusLabel(record.salary_status)}
                       {record.period_label ? ` • ${record.period_label}` : ""}
                       {record.due_date
-                        ? ` • Due ${new Date(record.due_date).toLocaleDateString()}`
+                        ? ` • Due ${formatDisplayDate(record.due_date)}`
                         : ""}
                     </p>
                   </div>

@@ -134,7 +134,7 @@ export function OfficeStatementDownloadPanel({
 
       <p className="text-xs text-gray-500">
         PDF statements use Searock branding, show who created each entry, and include manual
-        transactions, salaries, and construction ledger entries. Use the buttons above the table to
+        transactions, salaries, and ledger entries. Use the buttons above the table to
         export exactly what is shown with your current filters.
       </p>
     </div>

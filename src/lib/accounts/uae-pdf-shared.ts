@@ -9,7 +9,7 @@ import {
   type PDFPage,
 } from "pdf-lib";
 import { BRAND_LOGO_PATH, COMPANY_NAME } from "@/lib/brand/constants";
-import { formatCalendarDate } from "@/lib/dates";
+import { formatCalendarDate, formatDisplayDateTime } from "@/lib/dates";
 
 export const BRAND_PRIMARY = rgb(42 / 255, 100 / 255, 120 / 255);
 /** @deprecated Use BRAND_PRIMARY — kept for existing imports */
@@ -35,13 +35,13 @@ export function formatPdfDate(value: string) {
 }
 
 export function formatPdfDateTime(value: string) {
-  return new Date(value).toLocaleString("en-AE", {
+  return formatDisplayDateTime(value, {
     day: "2-digit",
     month: "short",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  });
+  }, "en-AE");
 }
 
 export function splitPdfLines(text: string, maxWidth: number, fontSize: number, font: PDFFont) {

@@ -277,9 +277,17 @@ export type ConstructionLedgerEntry = {
   approval_note: string | null;
   approved_by: string | null;
   approved_at: string | null;
+  payee_name?: string | null;
   created_by: string;
   created_at: string;
   updated_at: string;
+};
+
+export type LedgerPayee = {
+  id: string;
+  name: string;
+  created_by: string | null;
+  created_at: string;
 };
 
 export type SalaryStatus = "due" | "ongoing" | "paid";
@@ -295,6 +303,7 @@ export type SalaryRecord = {
   notes: string | null;
   ledger_project_id?: string | null;
   ledger_entry_id?: string | null;
+  hr_name?: string | null;
   created_by: string;
   created_at: string;
   updated_at: string;

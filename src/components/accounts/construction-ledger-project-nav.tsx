@@ -14,7 +14,7 @@ export function ConstructionLedgerProjectNav({ projects }: ConstructionLedgerPro
 
   return (
     <div className="rounded-xl border border-[#EAE7E2] bg-[#FAF9F7] p-3">
-      <p className="px-2 text-xs uppercase tracking-widest text-gray-500">Construction Ledger</p>
+      <p className="px-2 text-xs uppercase tracking-widest text-gray-500">Ledger</p>
       <nav className="mt-2 space-y-1">
         <Link
           href="/accounts/construction-ledger"

@@ -133,7 +133,7 @@ function normalizeConstructionEntry(entry: ConstructionLedgerEntry): UnifiedOffi
     category: entry.category,
     amount: Number(entry.amount),
     description: entry.description || entry.sub_category || labelize(entry.category),
-    vendorName: entry.vendor_name,
+    vendorName: entry.payee_name || entry.vendor_name,
     referenceNo: entry.reference_invoice_no || ledgerRef,
     documentPath: entry.document_path,
     documentName: entry.document_name,
@@ -196,16 +196,22 @@ export async function fetchUnifiedOfficeTransactions(filters: UnifiedOfficeTrans
     adminClient
       .from("salary_records")
       .select(
-        "id,employee_name,hr_employee_id,amount,salary_status,period_label,due_date,notes,created_by,created_at,updated_at,hr_employees(employee_region)",
+        "*,hr_employees(employee_region)",
       )
       .order("created_at", { ascending: false })
       .returns<SalaryRecordWithRegion[]>(),
     fetchAllConstructionLedgerEntries(),
   ]);
 
+  // A salary that was added to a ledger is shown once, as its ledger entry, so
+  // it follows the manager's approval and is not counted twice.
+  const ledgerEntryIds = new Set(constructionEntries.map((entry) => entry.id));
   const rows = [
     ...(transactionsRaw ?? []).map(normalizeAccountTransaction),
-    ...(salariesRaw ?? []).filter(isPakistanSalaryRecord).map(normalizeSalaryRecord),
+    ...(salariesRaw ?? [])
+      .filter(isPakistanSalaryRecord)
+      .filter((record) => !record.ledger_entry_id || !ledgerEntryIds.has(record.ledger_entry_id))
+      .map(normalizeSalaryRecord),
     ...constructionEntries.filter((entry) => entry.project_id).map(normalizeConstructionEntry),
   ]
     .filter((row) => matchesFilters(row, filters));

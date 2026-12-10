@@ -16,7 +16,7 @@ export default async function AccountsLayout({ children }: AccountsLayoutProps) 
       navItems={[
         { href: "/accounts/dashboard", label: "Dashboard" },
         { href: "/accounts/transactions", label: "All Transactions" },
-        { href: "/accounts/construction-ledger", label: "Construction Ledger" },
+        { href: "/accounts/construction-ledger", label: "Ledger" },
       ]}
     >
       {children}

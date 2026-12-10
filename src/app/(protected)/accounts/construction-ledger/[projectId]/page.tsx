@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConstructionLedgerForm } from "@/components/accounts/construction-ledger-form";
 import { ConstructionLedgerTable } from "@/components/accounts/construction-ledger-table";
+import { AddLedgerPayeeForm } from "@/components/accounts/add-ledger-payee-form";
+import { fetchLedgerPayees } from "@/lib/accounts/ledger-payees";
 import { requireActiveStaffRole } from "@/lib/auth/guards";
 import { formatCurrency } from "@/lib/accounts/constants";
 import { buildOfficeDocumentUrlMap } from "@/lib/accounts/office-documents";
@@ -35,7 +37,10 @@ export default async function ConstructionProjectPage({
     notFound();
   }
 
-  const entries = await fetchConstructionLedgerEntriesByProject(projectId);
+  const [entries, payees] = await Promise.all([
+    fetchConstructionLedgerEntriesByProject(projectId),
+    fetchLedgerPayees(),
+  ]);
   const summary = summarizeConstructionLedger(entries, { approvedOnly: true });
   const pendingCount = entries.filter((entry) => entry.status === "pending").length;
   const documentUrls = await buildOfficeDocumentUrlMap(
@@ -53,7 +58,7 @@ export default async function ConstructionProjectPage({
           </Link>
           <h1 className="mt-2 text-3xl tracking-tight text-[#1A1A1A]">{project.project_name}</h1>
           <p className="mt-1 text-sm text-gray-500">
-            {project.site_location || "Construction project ledger"} • {summary.entryCount} entries
+            {project.site_location || "Ledger"} • {summary.entryCount} entries
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -77,7 +82,7 @@ export default async function ConstructionProjectPage({
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {[
-          { label: "Total Income", value: formatCurrency(summary.totalIncome) },
+          { label: "Payments to Employees", value: formatCurrency(summary.totalIncome) },
           { label: "Total Expense", value: formatCurrency(summary.totalExpense) },
           { label: "Net Balance", value: formatCurrency(summary.netBalance) },
         ].map((item) => (
@@ -92,15 +97,21 @@ export default async function ConstructionProjectPage({
         <CardHeader>
           <CardTitle>Add Ledger Entry</CardTitle>
           <CardDescription>
-            Add income or expense entries for this project only. A supporting slip is required for every entry.
+            Add expenses, or payments sent to employees who paid for expenses. Every entry needs a supporting slip
+            and goes to the manager for approval.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-5">
+          <div className="rounded-xl border border-[#EAE7E2] bg-[#FAF9F7] p-4 space-y-2">
+            <p className="text-xs uppercase tracking-widest text-gray-500">Payee names</p>
+            <AddLedgerPayeeForm returnPath={`/accounts/construction-ledger/${project.id}`} payees={payees} />
+          </div>
           <ConstructionLedgerForm
             projectId={project.id}
             projectName={project.project_name}
             siteLocation={project.site_location}
             recorderName={recorderName}
+            payees={payees}
           />
         </CardContent>
       </Card>

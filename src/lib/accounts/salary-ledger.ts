@@ -1,8 +1,33 @@
 import { todayIsoDate } from "@/lib/dates";
 import { constructionLedgerHasApprovalColumns } from "@/lib/accounts/construction-projects";
+import { LEDGER_APPROVAL_MIGRATION_MESSAGE } from "@/lib/accounts/construction-ledger-schema";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+/** Salaries go to this ledger when no other ledger is chosen and none is saved as default. */
+export const DEFAULT_SALARY_LEDGER_NAME = "Tamana Lab";
+
+/** The ledger whose name matches "Tamana Lab" (ignoring case and spaces), if it exists. */
+export async function findDefaultSalaryLedgerProjectId() {
+  const adminClient = createAdminClient();
+  const { data } = await adminClient
+    .from("construction_projects")
+    .select("id,project_name")
+    .returns<Array<{ id: string; project_name: string }>>();
+
+  const wanted = DEFAULT_SALARY_LEDGER_NAME.toLowerCase().replace(/\s+/g, "");
+  const match = (data ?? []).find(
+    (project) => project.project_name.toLowerCase().replace(/\s+/g, "") === wanted,
+  );
+  return match?.id ?? null;
+}
+
+/** The ledger salaries are saved to: the saved setting, else the Tamana Lab ledger. */
 export async function getSalaryLedgerProjectId() {
+  const saved = await getSavedSalaryLedgerProjectId();
+  return saved ?? (await findDefaultSalaryLedgerProjectId());
+}
+
+export async function getSavedSalaryLedgerProjectId() {
   const adminClient = createAdminClient();
   const { data, error } = await adminClient
     .from("accounts_salary_ledger_settings")
@@ -10,7 +35,7 @@ export async function getSalaryLedgerProjectId() {
     .eq("id", true)
     .maybeSingle<{ project_id: string | null }>();
 
-  if (error?.message?.includes("accounts_salary_ledger_settings")) {
+  if (error) {
     return null;
   }
 
@@ -71,10 +96,16 @@ export async function postSalaryRecordToLinkedLedger(input: {
   createdBy: string;
   salaryRecordId?: string;
   projectId?: string | null;
-}) {
+  hrName?: string | null;
+}): Promise<{
+  projectId: string | null;
+  projectName: string | null;
+  entryId: string | null;
+  error: string | null;
+}> {
   const projectId = input.projectId ?? (await getSalaryLedgerProjectId());
   if (!projectId) {
-    return { projectId: null, entryId: null };
+    return { projectId: null, projectName: null, entryId: null, error: null };
   }
 
   const adminClient = createAdminClient();
@@ -85,11 +116,20 @@ export async function postSalaryRecordToLinkedLedger(input: {
     .maybeSingle<{ id: string; project_name: string; site_location: string | null }>();
 
   if (!project) {
-    return { projectId: null, entryId: null };
+    return { projectId: null, projectName: null, entryId: null, error: "The chosen ledger no longer exists." };
   }
 
   const hasApprovalColumns = await constructionLedgerHasApprovalColumns(adminClient);
+  if (!hasApprovalColumns) {
+    return {
+      projectId: project.id,
+      projectName: project.project_name,
+      entryId: null,
+      error: LEDGER_APPROVAL_MIGRATION_MESSAGE,
+    };
+  }
   const period = input.periodLabel ? ` (${input.periodLabel})` : "";
+  const hrNote = input.hrName ? ` • HR: ${input.hrName}` : "";
   const { data, error } = await adminClient
     .from("construction_ledger")
     .insert({
@@ -104,8 +144,8 @@ export async function postSalaryRecordToLinkedLedger(input: {
       payment_mode: "bank",
       paid_status: "unpaid",
       vendor_name: input.employeeName,
-      description: `Salary — ${input.employeeName}${period}`,
-      ...(hasApprovalColumns ? { status: "pending" as const } : {}),
+      description: `Salary — ${input.employeeName}${period}${hrNote}`,
+      status: "pending" as const,
       created_by: input.createdBy,
     })
     .select("id")
@@ -113,7 +153,12 @@ export async function postSalaryRecordToLinkedLedger(input: {
 
   if (error || !data?.id) {
     console.error("Unable to post salary to ledger:", error?.message);
-    return { projectId: project.id, entryId: null };
+    return {
+      projectId: project.id,
+      projectName: project.project_name,
+      entryId: null,
+      error: error?.message ?? "Unable to add the salary to the ledger.",
+    };
   }
 
   if (input.salaryRecordId) {
@@ -126,5 +171,5 @@ export async function postSalaryRecordToLinkedLedger(input: {
       .eq("id", input.salaryRecordId);
   }
 
-  return { projectId: project.id, entryId: data.id };
+  return { projectId: project.id, projectName: project.project_name, entryId: data.id, error: null };
 }
