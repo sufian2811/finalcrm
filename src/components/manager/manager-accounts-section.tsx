@@ -5,9 +5,10 @@ import {
   reviewConstructionLedgerAction,
   reviewTransactionAction,
 } from "@/app/(protected)/manager/actions";
-import { formatAmountForModule, formatCurrency, labelize, moduleLabel } from "@/lib/accounts/constants";
+import { formatAmountForModule, formatCurrency, labelize, moduleLabel, ledgerTypeLabel } from "@/lib/accounts/constants";
 import { formatConstructionLedgerReference } from "@/lib/accounts/construction-projects";
 import type { AccountTransaction, ConstructionLedgerEntry } from "@/lib/auth/types";
+import { formatDisplayDate, formatDisplayDateTime } from "@/lib/dates";
 
 type ProfileLookup = Record<string, string>;
 
@@ -83,7 +84,7 @@ export function ManagerPendingApprovals({
                   Amount: {formatAmountForModule(transaction.accounts_module, Number(transaction.amount))}
                 </span>
                 <span>Account: {transaction.account_name || "—"}</span>
-                <span>Date: {new Date(transaction.reference_date).toLocaleDateString()}</span>
+                <span>Date: {formatDisplayDate(transaction.reference_date)}</span>
                 <span>Category: {transaction.category ? labelize(transaction.category) : "—"}</span>
                 {transaction.accounts_module === "uae" && (
                   <>
@@ -96,7 +97,7 @@ export function ManagerPendingApprovals({
                 )}
                 <span className="sm:col-span-2">
                   Submitted by: {creatorEmails[transaction.created_by] || "Unknown"} •{" "}
-                  {new Date(transaction.created_at).toLocaleString()}
+                  {formatDisplayDateTime(transaction.created_at)}
                 </span>
                 {transaction.document_path && documentUrls[transaction.document_path] && (
                   <span className="sm:col-span-2">
@@ -203,7 +204,7 @@ export function ManagerAccountsHistoryTable({
           {transactions.map((transaction) => (
             <tr key={transaction.id} className="border-b border-[#EAE7E2] align-top hover:bg-[#FCFBFA]">
               <td className="px-4 py-3 whitespace-nowrap">
-                {new Date(transaction.reference_date).toLocaleDateString()}
+                {formatDisplayDate(transaction.reference_date)}
               </td>
               <td className="px-4 py-3 capitalize">{transaction.transaction_type}</td>
               <td className="px-4 py-3">{transaction.account_name || "—"}</td>
@@ -236,7 +237,7 @@ export function ManagerAccountsHistoryTable({
               <td className="px-4 py-3">
                 <p>{creatorEmails[transaction.created_by] || "—"}</p>
                 <p className="text-xs text-gray-500">
-                  {new Date(transaction.created_at).toLocaleDateString()}
+                  {formatDisplayDate(transaction.created_at)}
                 </p>
               </td>
               <td className="px-4 py-3">
@@ -253,7 +254,7 @@ export function ManagerAccountsHistoryTable({
                 </span>
                 {transaction.approved_at && (
                   <p className="mt-1 text-xs text-gray-500">
-                    {new Date(transaction.approved_at).toLocaleDateString()}
+                    {formatDisplayDate(transaction.approved_at)}
                   </p>
                 )}
               </td>
@@ -329,7 +330,7 @@ export function ManagerPendingConstructionApprovals({
   if (entries.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-[#E0DDD9] bg-[#FAF9F7] p-8 text-center">
-        <p className="text-sm font-medium text-[#1A1A1A]">No pending construction ledger entries</p>
+        <p className="text-sm font-medium text-[#1A1A1A]">No pending ledger entries</p>
         <p className="mt-1 text-sm text-gray-500">New project ledger submissions will appear here.</p>
       </div>
     );
@@ -354,13 +355,13 @@ export function ManagerPendingConstructionApprovals({
                         : "bg-red-100 text-red-800"
                     }`}
                   >
-                    {entry.ledger_type}
+                    {ledgerTypeLabel(entry.ledger_type)}
                   </span>
                   <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800">
                     Pending
                   </span>
                   <span className="inline-flex rounded-full bg-[#2A6478]/10 px-2.5 py-1 text-xs font-medium text-[#2A6478]">
-                    Construction Ledger
+                    Ledger
                   </span>
                 </div>
                 <p className="text-lg font-medium text-[#1A1A1A]">
@@ -370,12 +371,13 @@ export function ManagerPendingConstructionApprovals({
                   <span>Project: {entry.project_name}</span>
                   <span>Ledger ID: {formatConstructionLedgerReference(entry.ledger_number)}</span>
                   <span>Amount: {formatCurrency(Number(entry.amount))}</span>
-                  <span>Date: {new Date(entry.ledger_date).toLocaleDateString()}</span>
+                  <span>Date: {formatDisplayDate(entry.ledger_date)}</span>
                   <span>Category: {labelize(entry.category)}</span>
                   <span>Payment: {labelize(entry.payment_mode)}</span>
+                  {entry.payee_name && <span>Paid to: {entry.payee_name}</span>}
                   <span className="sm:col-span-2">
                     Submitted by: {creatorEmails[entry.created_by] || "Unknown"} •{" "}
-                    {new Date(entry.created_at).toLocaleString()}
+                    {formatDisplayDateTime(entry.created_at)}
                   </span>
                   {entry.document_path && documentUrls[entry.document_path] && (
                     <span className="sm:col-span-2">

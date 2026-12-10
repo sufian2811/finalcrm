@@ -4,7 +4,17 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireActiveStaffRole } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { PAYMENT_MODES, parseFormNumber, parseFormString } from "@/lib/accounts/constants";
+import {
+  OFFICE_TRANSACTION_CATEGORIES,
+  PAYMENT_MODES,
+  parseFormNumber,
+  parseFormString,
+} from "@/lib/accounts/constants";
+import {
+  LEDGER_APPROVAL_MIGRATION_MESSAGE,
+  constructionLedgerHasApprovalColumns,
+  constructionLedgerHasPayeeColumn,
+} from "@/lib/accounts/construction-ledger-schema";
 import {
   deleteOfficeAccountDocument,
   uploadOfficeAccountDocument,
@@ -78,9 +88,6 @@ function validateOfficeTransactionFields(
   if (!fields.referenceDate) {
     return "Date is required.";
   }
-  if (!fields.accountName) {
-    return "Account is required.";
-  }
   if (!VALID_PAYMENT_MODES.has(fields.paymentMode)) {
     return "A valid payment mode is required.";
   }
@@ -104,6 +111,9 @@ export async function addOfficeAccountTransactionAction(formData: FormData) {
   const fields = parseOfficeTransactionForm(formData);
   const document = formData.get("document");
   const hasDocument = document instanceof File && document.size > 0;
+  // Empty or "none" = a plain office transaction without a ledger.
+  const ledgerProjectId = parseFormString(formData, "ledger_project_id");
+  const payeeName = parseFormString(formData, "payee_name");
 
   const validationError = validateOfficeTransactionFields(fields, {
     requireDocument: true,
@@ -111,6 +121,16 @@ export async function addOfficeAccountTransactionAction(formData: FormData) {
   });
   if (validationError) {
     officeAccountsRedirect("/accounts/dashboard", "error", validationError);
+  }
+
+  if (ledgerProjectId && ledgerProjectId !== "none") {
+    await addOfficeEntryToLedger({
+      fields,
+      ledgerProjectId,
+      payeeName,
+      document: document as File,
+      profileId: profile.id,
+    });
   }
 
   let uploadedDocument: { path: string; name: string };
@@ -130,12 +150,12 @@ export async function addOfficeAccountTransactionAction(formData: FormData) {
     .insert({
       transaction_type: fields.transactionType,
       reference_date: fields.referenceDate,
-      account_name: fields.accountName,
+      account_name: fields.accountName || null,
       amount: fields.amount,
       description: fields.description,
       category: fields.category,
       payment_mode: fields.paymentMode,
-      vendor_name: fields.vendorName || null,
+      vendor_name: fields.vendorName || payeeName || null,
       reference_no: fields.referenceNo || null,
       vat_amount: null,
       notes: fields.notes || null,
@@ -221,7 +241,7 @@ export async function updateOfficeAccountTransactionAction(formData: FormData) {
     .update({
       transaction_type: fields.transactionType,
       reference_date: fields.referenceDate,
-      account_name: fields.accountName,
+      account_name: fields.accountName || null,
       amount: fields.amount,
       description: fields.description,
       category: fields.category,
@@ -251,5 +271,93 @@ export async function updateOfficeAccountTransactionAction(formData: FormData) {
     `/accounts/transactions/${transactionId}`,
     "message",
     "Pending transaction updated successfully.",
+  );
+}
+
+/** Dashboard entry saved into a chosen ledger instead of the office transactions list. */
+async function addOfficeEntryToLedger(input: {
+  fields: ParsedOfficeTransaction;
+  ledgerProjectId: string;
+  payeeName: string;
+  document: File;
+  profileId: string;
+}): Promise<never> {
+  const { fields, ledgerProjectId, payeeName } = input;
+  const adminClient = createAdminClient();
+  const [{ data: project }, hasApprovalColumns, hasPayeeColumn] = await Promise.all([
+    adminClient
+      .from("construction_projects")
+      .select("id,project_name,site_location")
+      .eq("id", ledgerProjectId)
+      .maybeSingle<{ id: string; project_name: string; site_location: string | null }>(),
+    constructionLedgerHasApprovalColumns(adminClient),
+    constructionLedgerHasPayeeColumn(adminClient),
+  ]);
+
+  if (!project) {
+    officeAccountsRedirect("/accounts/dashboard", "error", "The chosen ledger no longer exists.");
+  }
+  if (!hasApprovalColumns) {
+    officeAccountsRedirect("/accounts/dashboard", "error", LEDGER_APPROVAL_MIGRATION_MESSAGE);
+  }
+  if (fields.transactionType === "income" && !payeeName) {
+    officeAccountsRedirect(
+      "/accounts/dashboard",
+      "error",
+      "Choose whom the payment is sent to. Payee names are added on the ledger page.",
+    );
+  }
+
+  let uploadedDocument: { path: string; name: string };
+  try {
+    uploadedDocument = await uploadOfficeAccountDocument(input.document, input.profileId);
+  } catch (uploadError) {
+    officeAccountsRedirect(
+      "/accounts/dashboard",
+      "error",
+      uploadError instanceof Error ? uploadError.message : "Unable to upload document.",
+    );
+  }
+
+  const categoryLabel =
+    OFFICE_TRANSACTION_CATEGORIES.find((category) => category.value === fields.category)?.label ??
+    fields.category;
+  const description = [fields.description, fields.notes].filter(Boolean).join(" — ");
+
+  const { error } = await adminClient.from("construction_ledger").insert({
+    project_id: project.id,
+    project_name: project.project_name,
+    site_location: project.site_location,
+    ledger_date: fields.referenceDate,
+    ledger_type: fields.transactionType,
+    category: "miscellaneous",
+    sub_category: categoryLabel || null,
+    amount: fields.amount,
+    payment_mode: fields.paymentMode,
+    paid_status: "paid",
+    vendor_name: fields.vendorName || null,
+    reference_invoice_no: fields.referenceNo || null,
+    description: description || null,
+    document_path: uploadedDocument.path,
+    document_name: uploadedDocument.name,
+    ...(hasPayeeColumn
+      ? { payee_name: fields.transactionType === "income" ? payeeName : null }
+      : {}),
+    status: "pending" as const,
+    created_by: input.profileId,
+  });
+
+  if (error) {
+    await deleteOfficeAccountDocument(uploadedDocument.path);
+    officeAccountsRedirect("/accounts/dashboard", "error", error.message);
+  }
+
+  revalidateOfficeTransactionPaths();
+  revalidatePath("/accounts/construction-ledger");
+  revalidatePath(`/accounts/construction-ledger/${project.id}`);
+  officeAccountsRedirect(
+    `/accounts/construction-ledger/${project.id}`,
+    "message",
+    `Entry added to the ${project.project_name} ledger and sent for manager approval.`,
   );
 }

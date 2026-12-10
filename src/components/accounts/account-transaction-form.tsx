@@ -7,9 +7,10 @@ import {
   accountsSelectClassName,
 } from "@/lib/accounts/constants";
 import { addAccountTransactionAction } from "@/app/(protected)/accounts/actions";
+import { todayIsoDate } from "@/lib/dates";
 
 export function AccountTransactionForm() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIsoDate();
 
   return (
     <form action={addAccountTransactionAction} className="space-y-4">

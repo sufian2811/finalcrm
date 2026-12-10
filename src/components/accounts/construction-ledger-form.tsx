@@ -1,7 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { AdminFormSubmitButton } from "@/components/admin/admin-form-submit-button";
 import {
-  ACCOUNT_TRANSACTION_TYPES,
+  LEDGER_ENTRY_TYPES,
   CONSTRUCTION_CATEGORIES,
   PAID_STATUSES,
   PAYMENT_MODES,
@@ -21,6 +21,8 @@ type ConstructionLedgerFormProps = {
   siteLocation?: string | null;
   recorderName?: string;
   entry?: ConstructionLedgerEntry;
+  /** Names a payment can be sent to. */
+  payees?: Array<{ id: string; name: string }>;
 };
 
 export function ConstructionLedgerForm({
@@ -29,7 +31,13 @@ export function ConstructionLedgerForm({
   siteLocation,
   recorderName,
   entry,
+  payees = [],
 }: ConstructionLedgerFormProps) {
+  const payeeNames = payees.map((payee) => payee.name);
+  const currentPayee = entry?.payee_name ?? "";
+  if (currentPayee && !payeeNames.includes(currentPayee)) {
+    payeeNames.unshift(currentPayee);
+  }
   const today = todayIsoDate();
   const editing = Boolean(entry);
 
@@ -67,7 +75,7 @@ export function ConstructionLedgerForm({
             <span className="text-sm text-[#1A1A1A]">Ledger Type *</span>
             <div className="relative">
               <select name="ledger_type" required defaultValue={entry?.ledger_type ?? "expense"} className={accountsSelectClassName}>
-                {ACCOUNT_TRANSACTION_TYPES.map((type) => (
+                {LEDGER_ENTRY_TYPES.map((type) => (
                   <option key={type.value} value={type.value}>
                     {type.label}
                   </option>
@@ -75,6 +83,23 @@ export function ConstructionLedgerForm({
               </select>
               <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">▾</span>
             </div>
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-sm text-[#1A1A1A]">Payment sent to</span>
+            <div className="relative">
+              <select name="payee_name" defaultValue={currentPayee} className={accountsSelectClassName}>
+                <option value="">Choose a name (for payments)</option>
+                {payeeNames.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">▾</span>
+            </div>
+            <span className="block text-xs text-gray-500">
+              Required for “Payment to employee”. Not in the list? Use “Add payee name”.
+            </span>
           </label>
         </div>
       </div>
@@ -167,7 +192,7 @@ export function ConstructionLedgerForm({
         <span className="text-xs text-gray-500">
           {editing
             ? "Leave empty to keep the current slip. PDF, JPG, PNG, or WEBP up to 10 MB."
-            : "Required for every income and expense entry. PDF, JPG, PNG, or WEBP up to 10 MB."}
+            : "Required for every payment and expense entry. PDF, JPG, PNG, or WEBP up to 10 MB."}
         </span>
       </label>
 

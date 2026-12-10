@@ -6,6 +6,7 @@ import { formatCurrency, labelize } from "@/lib/accounts/constants";
 import { getOfficeDocumentSignedUrl } from "@/lib/accounts/office-documents";
 import { canEditOfficeTransaction, fetchOfficeTransactionById } from "@/lib/accounts/office-transactions";
 import { buildProfileDisplayMap, profileDisplayLabel } from "@/lib/auth/profile-lookup";
+import { formatDisplayDate } from "@/lib/dates";
 
 type OfficeTransactionDetailPageProps = {
   params: Promise<{ transactionId: string }>;
@@ -35,7 +36,7 @@ export default async function OfficeTransactionDetailPage({
 
   const details = [
     { label: "Type", value: labelize(transaction.transaction_type) },
-    { label: "Date", value: new Date(transaction.reference_date).toLocaleDateString() },
+    { label: "Date", value: formatDisplayDate(transaction.reference_date) },
     { label: "Account", value: transaction.account_name || "—" },
     {
       label: "Payment Mode",

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireActiveStaffRole } from "@/lib/auth/guards";
-import { formatCurrency, labelize } from "@/lib/accounts/constants";
+import { formatCurrency, labelize, ledgerTypeLabel } from "@/lib/accounts/constants";
 import { getOfficeDocumentSignedUrl } from "@/lib/accounts/office-documents";
 import {
   fetchConstructionLedgerEntryById,
@@ -10,7 +10,7 @@ import {
   formatConstructionLedgerReference,
 } from "@/lib/accounts/construction-projects";
 import { buildProfileDisplayMap, profileDisplayLabel } from "@/lib/auth/profile-lookup";
-import { formatDisplayDate } from "@/lib/dates";
+import { formatDisplayDate, formatDisplayDateTime } from "@/lib/dates";
 
 type ConstructionLedgerEntryPageProps = {
   params: Promise<{ projectId: string; entryId: string }>;
@@ -47,7 +47,8 @@ export default async function ConstructionLedgerEntryPage({
     { label: "Site / Location", value: project.site_location || entry.site_location || "—" },
     { label: "Ledger ID", value: ledgerRef },
     { label: "Date", value: formatDisplayDate(entry.ledger_date) },
-    { label: "Type", value: labelize(entry.ledger_type) },
+    { label: "Type", value: ledgerTypeLabel(entry.ledger_type) },
+    { label: "Payment Sent To", value: entry.payee_name || "—" },
     { label: "Category", value: labelize(entry.category) },
     { label: "Sub-Category", value: entry.sub_category || "—" },
     { label: "Amount", value: formatCurrency(Number(entry.amount)) },
@@ -77,7 +78,7 @@ export default async function ConstructionLedgerEntryPage({
       label: "Created By",
       value: profileDisplayLabel(creatorEmails, entry.created_by),
     },
-    { label: "Recorded", value: new Date(entry.created_at).toLocaleString() },
+    { label: "Recorded", value: formatDisplayDateTime(entry.created_at) },
   ];
 
   return (
@@ -92,11 +93,11 @@ export default async function ConstructionLedgerEntryPage({
           </Link>
           <h1 className="mt-2 text-3xl tracking-tight text-[#1A1A1A]">Ledger Entry Details</h1>
           <p className="mt-1 text-sm text-gray-500">
-            {ledgerRef} • {labelize(entry.ledger_type)} • {formatCurrency(Number(entry.amount))}
+            {ledgerRef} • {ledgerTypeLabel(entry.ledger_type)} • {formatCurrency(Number(entry.amount))}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {entry.status === "pending" && (
+          {entry.status !== "approved" && (
             <Link
               href={`/accounts/construction-ledger/${projectId}/entries/${entry.id}/edit`}
               className="inline-flex h-10 items-center justify-center rounded-lg bg-[#2A6478] px-5 text-sm text-white hover:bg-[#1E4F63]"

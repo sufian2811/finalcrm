@@ -62,7 +62,7 @@ export async function ManagerModuleAccountsDashboard({
         <ManagerStatTile
           label="Pending Approvals"
           value={String(totalPendingApprovals)}
-          hint="Transactions and construction ledger entries"
+          hint="Transactions and ledger entries"
           tone="warning"
         />
         <ManagerStatTile label="Approved Records" value={String(data.approvedCount)} tone="success" />
@@ -99,7 +99,7 @@ export async function ManagerModuleAccountsDashboard({
       {moduleKey === "office" && (
         <Card className="border-[#E0DDD9] bg-white">
           <CardHeader>
-            <CardTitle>Pending Construction Ledger Entries</CardTitle>
+            <CardTitle>Pending Ledger Entries</CardTitle>
             <CardDescription>
               Project ledger entries submitted by Account Pak staff awaiting approval.
             </CardDescription>

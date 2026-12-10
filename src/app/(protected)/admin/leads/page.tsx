@@ -21,6 +21,7 @@ import {
   sendLeadAssignmentEmail,
 } from "@/lib/email/lead-assignment";
 import { LeadsFilterForm } from "@/components/admin/leads-filter-form";
+import { formatDisplayDate } from "@/lib/dates";
 
 type AdminLeadsPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -305,7 +306,7 @@ export default async function AdminLeadsPage({ searchParams }: AdminLeadsPagePro
                         )}
                       </TableCell>
                       <TableCell className="text-xs text-gray-600">
-                        {new Date(lead.created_at).toLocaleDateString()}
+                        {formatDisplayDate(lead.created_at)}
                       </TableCell>
                       <TableCell className="text-right">
                         <Link

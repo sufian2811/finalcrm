@@ -1,5 +1,5 @@
 import { PDFDocument, type PDFFont, type PDFPage } from "pdf-lib";
-import { formatCurrency, labelize } from "@/lib/accounts/constants";
+import { formatCurrency, labelize, ledgerTypeLabel } from "@/lib/accounts/constants";
 import { formatConstructionLedgerReference } from "@/lib/accounts/construction-projects";
 import type { ConstructionLedgerEntry, ConstructionProject } from "@/lib/auth/types";
 import {
@@ -35,12 +35,12 @@ const LEDGER_COLUMNS = [
   { label: "Amount", width: 78 },
   { label: "Payment", width: 58 },
   { label: "Paid", width: 52 },
-  { label: "Vendor", width: 96 },
+  { label: "Paid To / Vendor", width: 96 },
   { label: "Description", width: 180 },
 ] as const;
 
 const LEDGER_FOOTER =
-  "This document is generated from Searock Real Estate CRM for internal construction ledger record keeping.";
+  "This document is generated from Searock Real Estate CRM for internal ledger record keeping.";
 
 function drawSummaryTile(
   page: PDFPage,
@@ -129,12 +129,12 @@ function drawLedgerRow(
   const values = [
     formatPdfDate(entry.ledger_date),
     `CL-${String(entry.ledger_number).padStart(5, "0")}`,
-    labelize(entry.ledger_type),
+    ledgerTypeLabel(entry.ledger_type),
     labelize(entry.category),
     formatCurrency(Number(entry.amount)),
     labelize(entry.payment_mode),
     labelize(entry.paid_status),
-    entry.vendor_name || "—",
+    entry.payee_name || entry.vendor_name || "—",
     entry.description || "—",
   ];
 
@@ -180,7 +180,7 @@ export async function buildConstructionProjectLedgerPdf(
   const contentWidth = width - margin * 2;
   const tileWidth = (contentWidth - 36) / 4;
 
-  let cursorY = drawBrandedHeader(page, "Construction Ledger • Project Report", font, fontBold, logo);
+  let cursorY = drawBrandedHeader(page, "Ledger • Project Report", font, fontBold, logo);
 
   page.drawText(project.project_name, {
     x: margin,
@@ -192,7 +192,7 @@ export async function buildConstructionProjectLedgerPdf(
 
   cursorY -= 22;
   page.drawText(
-    project.site_location ? `Site: ${project.site_location}` : "Construction project ledger report",
+    project.site_location ? `Site: ${project.site_location}` : "Project ledger report",
     {
       x: margin,
       y: cursorY,
@@ -212,7 +212,7 @@ export async function buildConstructionProjectLedgerPdf(
   });
 
   cursorY -= 28;
-  drawSummaryTile(page, margin, cursorY, tileWidth, "Total Income", formatCurrency(totalIncome), font, fontBold);
+  drawSummaryTile(page, margin, cursorY, tileWidth, "Payments to Employees", formatCurrency(totalIncome), font, fontBold);
   drawSummaryTile(
     page,
     margin + tileWidth + 12,
@@ -315,7 +315,7 @@ export async function buildConstructionLedgerEntryPdf(
     font,
     fontBold,
     logo,
-    "Construction Ledger • Entry Voucher",
+    "Ledger • Entry Voucher",
   );
 
   cursorY = drawInvoiceMetaSection(
@@ -357,7 +357,7 @@ export async function buildConstructionLedgerEntryPdf(
 
   const terms = [
     `Created by: ${createdBy}`,
-    `Type: ${labelize(entry.ledger_type)} • Approval: ${labelize(entry.status)} • Paid: ${labelize(entry.paid_status)}`,
+    `Type: ${ledgerTypeLabel(entry.ledger_type)}${entry.payee_name ? ` • Paid to: ${entry.payee_name}` : ""} • Approval: ${labelize(entry.status)} • Paid: ${labelize(entry.paid_status)}`,
     `Payment: ${labelize(entry.payment_mode)}`,
     entry.reference_invoice_no ? `Reference / Bill No.: ${entry.reference_invoice_no}` : "",
     `Recorded: ${formatPdfDateTime(entry.created_at)}`,

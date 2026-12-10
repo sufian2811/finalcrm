@@ -39,7 +39,7 @@ export async function GET(_request: Request, context: RouteContext) {
       },
     });
   } catch (error) {
-    console.error("Construction ledger entry PDF generation failed:", error);
+    console.error("Ledger entry PDF generation failed:", error);
     return NextResponse.json({ error: "Unable to generate entry PDF." }, { status: 500 });
   }
 }

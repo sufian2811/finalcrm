@@ -10,6 +10,7 @@ import { formatCurrency, formatUaeCurrency } from "@/lib/accounts/constants";
 import { fetchPendingConstructionLedgerEntries } from "@/lib/accounts/construction-projects";
 import { MANAGER_MODULE_CONFIG } from "@/lib/manager/module-accounts-config";
 import type { AccountTransaction, Profile } from "@/lib/auth/types";
+import { formatDisplayDate } from "@/lib/dates";
 
 type ManagerDashboardPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -168,7 +169,7 @@ export default async function ManagerDashboardPage({ searchParams }: ManagerDash
                 )}
                 {(recentEmployees ?? []).map((employee, index) => (
                   <p key={`${employee.full_name}-${index}`} className="text-sm text-gray-600">
-                    {employee.full_name} • {new Date(employee.created_at).toLocaleDateString()}
+                    {employee.full_name} • {formatDisplayDate(employee.created_at)}
                   </p>
                 ))}
               </div>

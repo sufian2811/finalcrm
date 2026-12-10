@@ -14,6 +14,7 @@ import {
   updateUaeAccountTransactionAction,
 } from "@/app/(protected)/accounts-uae/actions";
 import type { AccountTransaction } from "@/lib/auth/types";
+import { todayIsoDate } from "@/lib/dates";
 
 type UaeAccountTransactionFormProps = {
   mode?: "create" | "edit";
@@ -29,7 +30,7 @@ export function UaeAccountTransactionForm({
   projectId,
 }: UaeAccountTransactionFormProps) {
   const isEdit = mode === "edit" && transaction;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIsoDate("Asia/Dubai");
   const action = isEdit ? updateUaeAccountTransactionAction : addUaeAccountTransactionAction;
 
   return (

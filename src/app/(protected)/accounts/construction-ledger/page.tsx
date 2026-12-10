@@ -38,9 +38,9 @@ export default async function ConstructionLedgerPage({ searchParams }: Construct
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-3xl tracking-tight text-[#1A1A1A]">Construction Ledger</h1>
+        <h1 className="text-3xl tracking-tight text-[#1A1A1A]">Ledger</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Create a separate ledger for each construction project, then add and manage its expenses individually.
+          Create a separate ledger for each project or office (for example Tamana Lab), then add and manage its entries individually.
         </p>
       </div>
 
@@ -51,7 +51,7 @@ export default async function ConstructionLedgerPage({ searchParams }: Construct
         <CardHeader>
           <CardTitle>Create New Project Ledger</CardTitle>
           <CardDescription>
-            Start a new construction project ledger. After creation, open the project from the left menu to add expenses.
+            Start a new ledger. After creation, open it from the left menu to add entries.
           </CardDescription>
         </CardHeader>
         <CardContent>

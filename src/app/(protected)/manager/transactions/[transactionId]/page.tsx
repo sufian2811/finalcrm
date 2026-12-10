@@ -8,6 +8,7 @@ import { fetchAccountTransactionById } from "@/lib/manager/module-accounts-data"
 import { getManagerModuleConfig } from "@/lib/manager/module-accounts-config";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Profile } from "@/lib/auth/types";
+import { formatDisplayDate } from "@/lib/dates";
 
 type ManagerTransactionDetailPageProps = {
   params: Promise<{ transactionId: string }>;
@@ -57,7 +58,7 @@ export default async function ManagerTransactionDetailPage({
   const details = [
     { label: "Module", value: config.title },
     { label: "Type", value: labelize(transaction.transaction_type) },
-    { label: "Date", value: new Date(transaction.reference_date).toLocaleDateString() },
+    { label: "Date", value: formatDisplayDate(transaction.reference_date) },
     { label: "Account", value: transaction.account_name || "—" },
     { label: "Amount", value: config.formatAmount(Number(transaction.amount)) },
     { label: "Category", value: transaction.category ? labelize(transaction.category) : "—" },

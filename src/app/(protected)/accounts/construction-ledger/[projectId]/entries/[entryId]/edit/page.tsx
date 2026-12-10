@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConstructionLedgerForm } from "@/components/accounts/construction-ledger-form";
 import { requireActiveStaffRole } from "@/lib/auth/guards";
+import { fetchLedgerPayees } from "@/lib/accounts/ledger-payees";
 import {
   fetchConstructionLedgerEntryById,
   fetchConstructionProjectById,
@@ -22,11 +23,12 @@ export default async function EditLedgerEntryPage({ params }: EditLedgerEntryPag
   const entry = await fetchConstructionLedgerEntryById(projectId, entryId);
   if (!entry) notFound();
 
-  if (entry.status !== "pending") {
+  if (entry.status === "approved") {
     redirect(
-      `/accounts/construction-ledger/${projectId}/entries/${entryId}?error=${encodeURIComponent("Only entries waiting for approval can be edited.")}`,
+      `/accounts/construction-ledger/${projectId}/entries/${entryId}?error=${encodeURIComponent("Approved entries cannot be edited.")}`,
     );
   }
+  const payees = await fetchLedgerPayees();
 
   return (
     <div className="space-y-4">
@@ -37,9 +39,11 @@ export default async function EditLedgerEntryPage({ params }: EditLedgerEntryPag
         >
           ← Back to {formatConstructionLedgerReference(entry.ledger_number)}
         </Link>
-        <h1 className="mt-2 text-3xl tracking-tight text-[#1A1A1A]">Edit pending ledger entry</h1>
+        <h1 className="mt-2 text-3xl tracking-tight text-[#1A1A1A]">
+          Edit {entry.status === "rejected" ? "rejected" : "pending"} ledger entry
+        </h1>
         <p className="mt-1 text-sm text-gray-500">
-          Changes stay pending until a manager approves them.
+          Saving sends the entry to the manager for approval again.
         </p>
       </div>
       <Card className="border-[#E0DDD9] bg-white">
@@ -53,6 +57,7 @@ export default async function EditLedgerEntryPage({ params }: EditLedgerEntryPag
             projectName={project.project_name}
             siteLocation={project.site_location}
             entry={entry}
+            payees={payees}
           />
         </CardContent>
       </Card>

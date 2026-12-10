@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/table";
 import { formatCurrency, labelize } from "@/lib/accounts/constants";
 import type { AccountTransaction } from "@/lib/auth/types";
+import { formatDisplayDate } from "@/lib/dates";
 
 type AccountsTransactionsTableProps = {
   transactions: AccountTransaction[];
@@ -39,7 +40,7 @@ export function AccountsTransactionsTable({
         <TableBody>
           {transactions.map((transaction) => (
             <TableRow key={transaction.id}>
-              <TableCell>{new Date(transaction.reference_date).toLocaleDateString()}</TableCell>
+              <TableCell>{formatDisplayDate(transaction.reference_date)}</TableCell>
               <TableCell className="capitalize">{transaction.transaction_type}</TableCell>
               <TableCell>{transaction.account_name || "—"}</TableCell>
               <TableCell>{formatCurrency(Number(transaction.amount))}</TableCell>

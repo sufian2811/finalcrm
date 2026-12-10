@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatUaeCurrency, labelize } from "@/lib/accounts/constants";
 import type { AccountTransaction } from "@/lib/auth/types";
+import { formatDisplayDate } from "@/lib/dates";
 
 type UaeProjectExpenseRow = Pick<
   AccountTransaction,
@@ -62,7 +63,7 @@ export function UaeProjectExpensesTable({
             return (
               <tr key={expense.id} className="border-b border-[#EAE7E2] hover:bg-[#FCFBFA]">
                 <td className="px-4 py-3 text-gray-500">{index + 1}</td>
-                <td className="px-4 py-3">{new Date(expense.reference_date).toLocaleDateString()}</td>
+                <td className="px-4 py-3">{formatDisplayDate(expense.reference_date)}</td>
                 <td className="px-4 py-3 font-medium">{projectName}</td>
                 <td className="px-4 py-3">{expense.account_name || "—"}</td>
                 <td className="px-4 py-3 capitalize">

@@ -1,3 +1,4 @@
+import { todayIsoDate } from "@/lib/dates";
 import { PDFDocument, type PDFFont, type PDFPage } from "pdf-lib";
 import {
   formatAmountForModule,
@@ -71,7 +72,7 @@ function buildFilterSummary(filters: AllAccountsHistoryFilters) {
 function buildPdfFilename(filters: AllAccountsHistoryFilters) {
   const datePart = filters.dateFrom && filters.dateTo
     ? `${filters.dateFrom}-to-${filters.dateTo}`
-    : new Date().toISOString().slice(0, 10);
+    : todayIsoDate();
   const modulePart = filters.module !== "all" ? `-${filters.module}` : "";
   return `all-accounts-history${modulePart}-${datePart}.pdf`;
 }

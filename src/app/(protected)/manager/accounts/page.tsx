@@ -157,9 +157,9 @@ export default async function ManagerAccountsPage({ searchParams }: ManagerAccou
       {pendingConstructionEntries.length > 0 && (
         <Card className="border-[#E0DDD9] bg-white">
           <CardHeader>
-            <CardTitle>Pending Construction Ledger Entries</CardTitle>
+            <CardTitle>Pending Ledger Entries</CardTitle>
             <CardDescription>
-              {pendingConstructionEntries.length} construction ledger entry(ies) awaiting review.
+              {pendingConstructionEntries.length} ledger entry(ies) awaiting review.
             </CardDescription>
           </CardHeader>
           <CardContent>

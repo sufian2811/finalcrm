@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSiteUrl } from "@/lib/config/url";
 import type { Profile, AgentStatus, AdminActionLog, StaffRole } from "@/lib/auth/types";
+import { formatDisplayDate } from "@/lib/dates";
 
 type AdminAgentsPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -301,7 +302,7 @@ export default async function AdminAgentsPage({ searchParams }: AdminAgentsPageP
                     {member.display_name?.trim() ? `${member.email} • ` : ""}
                     <span className="capitalize">
                       Role: {member.role} • Status: {member.status} • Added{" "}
-                      {new Date(member.created_at).toLocaleDateString()}
+                      {formatDisplayDate(member.created_at)}
                     </span>
                   </p>
                 </div>
@@ -429,7 +430,7 @@ export default async function AdminAgentsPage({ searchParams }: AdminAgentsPageP
                 <div>
                   <p className="font-medium">{agent.email}</p>
                   <p className="text-xs text-gray-500">
-                    Status: {agent.status} • Added {new Date(agent.created_at).toLocaleDateString()}
+                    Status: {agent.status} • Added {formatDisplayDate(agent.created_at)}
                   </p>
                 </div>
               </div>

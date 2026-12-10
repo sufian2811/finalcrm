@@ -8,6 +8,7 @@ import { requireActiveStaffRole } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { regionLabel } from "@/lib/hr/employee-form";
 import type { HrEmployee } from "@/lib/auth/types";
+import { formatDisplayDate } from "@/lib/dates";
 
 type HrEmployeesPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -130,7 +131,7 @@ export default async function HrEmployeesPage({ searchParams }: HrEmployeesPageP
                     {employee.email && <span>Email: {employee.email}</span>}
                     {employee.phone && <span>Phone: {employee.phone}</span>}
                     {employee.join_date && (
-                      <span>Joining: {new Date(employee.join_date).toLocaleDateString()}</span>
+                      <span>Joining: {formatDisplayDate(employee.join_date)}</span>
                     )}
                   </div>
                   <p className="mt-2 text-xs text-gray-400">

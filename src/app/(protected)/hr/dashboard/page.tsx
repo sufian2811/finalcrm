@@ -10,6 +10,7 @@ import {
   summarizeHrSalaries,
   type SalaryRecordWithRegion,
 } from "@/lib/hr/hr-salaries";
+import { formatDisplayDate } from "@/lib/dates";
 
 type HrDashboardPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -152,7 +153,7 @@ export default async function HrDashboardPage({ searchParams }: HrDashboardPageP
                       <span className="capitalize">{salaryStatusLabel(salary.salary_status)}</span>
                       {salary.period_label ? ` • ${salary.period_label}` : ""}
                       {salary.due_date
-                        ? ` • Due ${new Date(salary.due_date).toLocaleDateString()}`
+                        ? ` • Due ${formatDisplayDate(salary.due_date)}`
                         : ""}
                     </p>
                   </div>

@@ -13,9 +13,15 @@ import type {
 import { parseFormNumber, parseFormString } from "@/lib/accounts/constants";
 import { constructionLedgerHasApprovalColumns } from "@/lib/accounts/construction-projects";
 import {
+  LEDGER_APPROVAL_MIGRATION_MESSAGE,
+  constructionLedgerHasPayeeColumn,
+  tableHasColumn,
+} from "@/lib/accounts/construction-ledger-schema";
+import { createLedgerPayee } from "@/lib/accounts/ledger-payees";
+import { SALARY_SLIP_HR_NAME } from "@/lib/hr/salary-slip-people";
+import {
   postSalaryRecordToLinkedLedger,
   setSalaryLedgerProjectId,
-  syncUnlinkedSalariesToLedger,
 } from "@/lib/accounts/salary-ledger";
 import {
   deleteOfficeAccountDocument,
@@ -24,6 +30,11 @@ import {
 
 function accountsRedirect(path: string, type: "message" | "error", text: string): never {
   redirect(`${path}?${type}=${encodeURIComponent(text)}`);
+}
+
+/** Only same-site paths under /accounts are accepted as a return path. */
+function safeAccountsPath(value: string, fallback: string) {
+  return value.startsWith("/accounts/") && !value.startsWith("//") ? value : fallback;
 }
 
 export async function addAccountTransactionAction(formData: FormData) {
@@ -86,10 +97,16 @@ export async function addSalaryAction(formData: FormData) {
     accountsRedirect("/accounts/dashboard", "error", "Invalid salary status.");
   }
 
+  // "none" = do not post to any ledger; empty = use the default salary ledger.
+  const ledgerChoice = parseFormString(formData, "ledger_project_id");
+  const hrName = parseFormString(formData, "hr_name") || SALARY_SLIP_HR_NAME;
+
   const adminClient = createAdminClient();
+  const hasHrName = await tableHasColumn(adminClient, "salary_records", "hr_name");
   const { data: created, error } = await adminClient
     .from("salary_records")
     .insert({
+      ...(hasHrName ? { hr_name: hrName } : {}),
       employee_name: employeeName,
       hr_employee_id: parseFormString(formData, "hr_employee_id") || null,
       amount,
@@ -106,18 +123,30 @@ export async function addSalaryAction(formData: FormData) {
     accountsRedirect("/accounts/dashboard", "error", error?.message ?? "Unable to add salary record.");
   }
 
-  await postSalaryRecordToLinkedLedger({
-    employeeName,
-    amount,
-    periodLabel: parseFormString(formData, "period_label") || null,
-    dueDate: parseFormString(formData, "due_date") || null,
-    createdBy: profile.id,
-    salaryRecordId: created.id,
-  });
+  let ledgerMessage = "";
+  if (ledgerChoice !== "none") {
+    const posted = await postSalaryRecordToLinkedLedger({
+      employeeName,
+      amount,
+      periodLabel: parseFormString(formData, "period_label") || null,
+      dueDate: parseFormString(formData, "due_date") || null,
+      createdBy: profile.id,
+      salaryRecordId: created.id,
+      projectId: ledgerChoice || null,
+      hrName,
+    });
+    if (posted.entryId) {
+      ledgerMessage = ` Added to the ${posted.projectName} ledger and sent for manager approval.`;
+      revalidatePath(`/accounts/construction-ledger/${posted.projectId}`);
+      revalidatePath("/manager/accounts");
+    } else if (posted.error) {
+      ledgerMessage = ` Not added to a ledger: ${posted.error}`;
+    }
+  }
 
   revalidatePath("/accounts/dashboard");
   revalidatePath("/manager/dashboard");
-  accountsRedirect("/accounts/dashboard", "message", "Salary record added.");
+  accountsRedirect("/accounts/dashboard", "message", `Salary record added.${ledgerMessage}`);
 }
 
 export async function setSalaryLedgerLinkAction(formData: FormData) {
@@ -134,24 +163,15 @@ export async function setSalaryLedgerLinkAction(formData: FormData) {
     );
   }
 
-  if (!projectId) {
-    revalidatePath("/accounts/dashboard");
-    accountsRedirect("/accounts/dashboard", "message", "Salary ledger link removed.");
-  }
-
-  const sync = await syncUnlinkedSalariesToLedger(projectId);
+  // Only new salaries use the default. Existing salaries are not copied into the
+  // ledger, so saving a default never floods a ledger with old records.
   revalidatePath("/accounts/dashboard");
-  revalidatePath("/accounts/construction-ledger");
-  revalidatePath(`/accounts/construction-ledger/${projectId}`);
-  revalidatePath("/accounts/transactions");
-  revalidatePath("/manager/accounts");
-  if (sync.error) {
-    accountsRedirect("/accounts/dashboard", "error", sync.error);
-  }
   accountsRedirect(
     "/accounts/dashboard",
     "message",
-    `Salary records will be added to this ledger. ${sync.posted} existing record(s) sent for approval.`,
+    projectId
+      ? "Default salary ledger saved. New salaries will be added to it and sent for approval."
+      : "Default salary ledger cleared. Salaries use the Tamana Lab ledger if it exists.",
   );
 }
 
@@ -280,6 +300,15 @@ export async function addConstructionLedgerAction(formData: FormData) {
     );
   }
 
+  const payeeName = parseFormString(formData, "payee_name");
+  if (ledgerType === "income" && !payeeName) {
+    accountsRedirect(
+      `/accounts/construction-ledger/${projectId}`,
+      "error",
+      "Choose whom the payment is sent to. Use “Add payee name” if the name is not in the list.",
+    );
+  }
+
   const document = formData.get("document");
   const hasDocument = document instanceof File && document.size > 0;
   if (!hasDocument) {
@@ -302,7 +331,14 @@ export async function addConstructionLedgerAction(formData: FormData) {
   }
 
   const adminClient = createAdminClient();
-  const hasApprovalColumns = await constructionLedgerHasApprovalColumns(adminClient);
+  const [hasApprovalColumns, hasPayeeColumn] = await Promise.all([
+    constructionLedgerHasApprovalColumns(adminClient),
+    constructionLedgerHasPayeeColumn(adminClient),
+  ]);
+  if (!hasApprovalColumns) {
+    await deleteOfficeAccountDocument(uploadedDocument.path);
+    accountsRedirect(`/accounts/construction-ledger/${projectId}`, "error", LEDGER_APPROVAL_MIGRATION_MESSAGE);
+  }
   const { error } = await adminClient.from("construction_ledger").insert({
     project_id: projectId,
     project_name: projectName,
@@ -320,7 +356,9 @@ export async function addConstructionLedgerAction(formData: FormData) {
     description: parseFormString(formData, "description") || null,
     document_path: uploadedDocument.path,
     document_name: uploadedDocument.name,
-    ...(hasApprovalColumns ? { status: "pending" as const } : {}),
+    ...(hasPayeeColumn ? { payee_name: ledgerType === "income" ? payeeName : null } : {}),
+    // Always pending: a manager approves every ledger entry.
+    status: "pending" as const,
     created_by: profile.id,
   });
 
@@ -357,11 +395,22 @@ export async function updateConstructionLedgerAction(formData: FormData) {
     accountsRedirect(returnPath, "error", "Date and a valid amount are required.");
   }
 
+  const payeeName = parseFormString(formData, "payee_name");
+  if (ledgerType === "income" && !payeeName) {
+    accountsRedirect(returnPath, "error", "Choose whom the payment is sent to.");
+  }
+
   const adminClient = createAdminClient();
-  const hasApprovalColumns = await constructionLedgerHasApprovalColumns(adminClient);
+  const [hasApprovalColumns, hasPayeeColumn] = await Promise.all([
+    constructionLedgerHasApprovalColumns(adminClient),
+    constructionLedgerHasPayeeColumn(adminClient),
+  ]);
+  if (!hasApprovalColumns) {
+    accountsRedirect(returnPath, "error", LEDGER_APPROVAL_MIGRATION_MESSAGE);
+  }
   const { data: existing } = await adminClient
     .from("construction_ledger")
-    .select(hasApprovalColumns ? "id,status,document_path" : "id,document_path")
+    .select("id,status,document_path")
     .eq("id", entryId)
     .eq("project_id", projectId)
     .maybeSingle<{ id: string; status?: string; document_path: string | null }>();
@@ -369,8 +418,8 @@ export async function updateConstructionLedgerAction(formData: FormData) {
   if (!existing) {
     accountsRedirect(`/accounts/construction-ledger/${projectId}`, "error", "Ledger entry not found.");
   }
-  if (hasApprovalColumns && existing.status && existing.status !== "pending") {
-    accountsRedirect(returnPath, "error", "Only entries waiting for approval can be edited.");
+  if (existing.status === "approved") {
+    accountsRedirect(returnPath, "error", "Approved entries cannot be edited.");
   }
 
   let documentPath = existing.document_path;
@@ -405,7 +454,12 @@ export async function updateConstructionLedgerAction(formData: FormData) {
       reference_invoice_no: parseFormString(formData, "reference_invoice_no") || null,
       description: parseFormString(formData, "description") || null,
       ...(documentName ? { document_path: documentPath, document_name: documentName } : {}),
-      ...(hasApprovalColumns ? { status: "pending" as const } : {}),
+      ...(hasPayeeColumn ? { payee_name: ledgerType === "income" ? payeeName : null } : {}),
+      // Edited (or rejected and corrected) entries go back to the manager.
+      status: "pending" as const,
+      approval_note: null,
+      approved_by: null,
+      approved_at: null,
     })
     .eq("id", entryId);
 
@@ -417,7 +471,30 @@ export async function updateConstructionLedgerAction(formData: FormData) {
   revalidatePath(`/accounts/construction-ledger/${projectId}`);
   revalidatePath(returnPath);
   revalidatePath("/manager/accounts");
-  accountsRedirect(returnPath, "message", "Ledger entry updated and still waiting for approval.");
+  revalidatePath("/manager/dashboard");
+  revalidatePath("/manager/dashboard/accounts-pak");
+  accountsRedirect(returnPath, "message", "Ledger entry updated and sent for manager approval.");
+}
+
+export async function createLedgerPayeeAction(formData: FormData) {
+  const { profile } = await requireActiveStaffRole("accounts");
+  const name = parseFormString(formData, "payee_name").replace(/\s+/g, " ");
+  const returnPath = safeAccountsPath(parseFormString(formData, "returnPath"), "/accounts/construction-ledger");
+
+  if (!name) {
+    accountsRedirect(returnPath, "error", "Payee name is required.");
+  }
+  if (name.length > 120) {
+    accountsRedirect(returnPath, "error", "Payee name is too long.");
+  }
+
+  const createError = await createLedgerPayee(name, profile.id);
+  if (createError) {
+    accountsRedirect(returnPath, "error", createError);
+  }
+
+  revalidatePath(returnPath);
+  accountsRedirect(returnPath, "message", `Payee "${name}" added. You can now select it when sending a payment.`);
 }
 
 export async function deleteConstructionLedgerAction(formData: FormData) {
